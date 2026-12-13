@@ -471,17 +471,15 @@ local Templates = {
         MinimizedSubtitle = "",
         AutoMinimize = false,
 
-        CornerRadius = 4,
+        CornerRadius = 6,
         NotifySide = "Right",
         DisableNotificationBell = false,
         ShowCustomCursor = true,
 
         --// Glow \\--
-        --// Off by default and never forced. The glow is a visible render effect,
-        --// so the user opts in themselves via Window:SetGlow(true) (or this flag).
-        Glow = false,
+        Glow = true,
 
-        Font = Enum.Font.Code,
+        Font = Enum.Font.GothamMedium,
         ToggleKeybind = Enum.KeyCode.RightControl,
 
         ShowMobileButtons = true,
@@ -514,29 +512,29 @@ local Templates = {
 
         --// Animations \\--
         Animations = {
-            ToggleWindow = false,
-            TabSwitch = false,
-            Groupbox = false,
+            ToggleWindow = true,
+            TabSwitch = true,
+            Groupbox = true,
             --// The collapse/expand slide; on by default, it is a small ornament
             GroupboxCollapse = true,
-            Dropdown = false,
-            KeyPicker = false,
+            Dropdown = true,
+            KeyPicker = true,
             --// The sub tab bar slide; on by default, it is a small ornament
             SubTabUnderline = true
         },
 
-        TabTransitionTime = 0.22,
-        TabSwipeOffset = 26,
-        TabSwipeFrom = "bottom",
+        TabTransitionTime = 0.26,
+        TabSwipeOffset = 18,
+        TabSwipeFrom = "auto",
         TabButtonsStyle = {
             --// Fork defaults: the sidebar tabs sit in a 6px inset with 4px between
             --// them, which is the spacing the tab chip skin was drawn against
             Gap = 4,
             Padding = 6,
-            CornerRadius = 0,
-            Indicator = false,
-            IndicatorWidth = 2,
-            IndicatorHeight = 20,
+            CornerRadius = 6,
+            Indicator = true,
+            IndicatorWidth = 3,
+            IndicatorHeight = 18,
         },
     },
     Groupbox = {
@@ -8300,9 +8298,11 @@ do
 
         local TextLabel = New("TextLabel", {
             BackgroundTransparency = 1,
+            ClipsDescendants = true,
             Size = UDim2.new(1, 0, 0, 18),
             Text = Label.Text,
             TextSize = Data.Size,
+            TextTruncate = Label.DoesWrap and Enum.TextTruncate.None or Enum.TextTruncate.AtEnd,
             TextWrapped = Label.DoesWrap,
             TextXAlignment = Groupbox.IsKeyTab and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left,
             Visible = Label.Visible,
@@ -9177,19 +9177,14 @@ do
             local Base = New("TextButton", {
                 Active = not Button.Disabled,
                 BackgroundColor3 = Button.Disabled and "BackgroundColor" or "MainColor",
+                ClipsDescendants = true,
                 Size = UDim2.fromScale(1, 1),
                 Text = Button.Text,
-                TextSize = 14,
-                TextScaled = true,
-                TextTransparency = 0.4,
+                TextSize = 13,
+                TextTruncate = Enum.TextTruncate.AtEnd,
+                TextTransparency = 0.35,
                 Visible = Button.Visible,
                 Parent = Holder,
-            })
-
-            New("UITextSizeConstraint", {
-                MaxTextSize = 14,
-                MinTextSize = 9,
-                Parent = Base,
             })
 
             New("UIPadding", {
@@ -9808,19 +9803,14 @@ do
 
         local Label = New("TextLabel", {
             BackgroundTransparency = 1,
-            Size = UDim2.new(1, -(SWITCH_WIDTH + 12), 1, 0),
+            ClipsDescendants = true,
+            Size = UDim2.new(1, -(SWITCH_WIDTH + 10), 1, 0),
             Text = Toggle.Text,
-            TextSize = 14,
-            TextScaled = true,
-            TextTransparency = 0.4,
+            TextSize = 13,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+            TextTransparency = 0.35,
             TextXAlignment = Enum.TextXAlignment.Left,
             Parent = Button,
-        })
-
-        New("UITextSizeConstraint", {
-            MaxTextSize = 14,
-            MinTextSize = 10,
-            Parent = Label,
         })
 
         New("UIListLayout", {
@@ -19175,14 +19165,14 @@ function Library:CreateWindow(WindowInfo)
         local WarningText
         do
             WarningBox = New("Frame", {
-                BackgroundColor3 = Color3.fromRGB(127, 0, 0),
+                BackgroundColor3 = Color3.fromRGB(48, 18, 28),
                 Position = UDim2.fromOffset(2, 0),
                 Size = UDim2.new(1, -5, 0, 0),
                 Parent = WarningBoxHolder,
             })
             Library:AddToRegistry(WarningBox, {
                 BackgroundColor3 = function()
-                    return Tab.WarningBox.IsNormal == true and Library.Scheme.BackgroundColor or Color3.fromRGB(127, 0, 0)
+                    return Tab.WarningBox.IsNormal == true and Library.Scheme.BackgroundColor or Color3.fromRGB(48, 18, 28)
                 end
             })
             table.insert(
@@ -19195,7 +19185,7 @@ function Library:CreateWindow(WindowInfo)
             WarningBoxOutline, WarningBoxShadowOutline = Library:AddOutline(WarningBox)
             Library:AddToRegistry(WarningBoxOutline, {
                 Color = function()
-                    return Tab.WarningBox.IsNormal == true and Library.Scheme.OutlineColor or Color3.fromRGB(255, 50, 50)
+                    return Tab.WarningBox.IsNormal == true and Library.Scheme.OutlineColor or Color3.fromRGB(220, 68, 92)
                 end
             })
             Library:AddToRegistry(WarningBoxShadowOutline, {
@@ -21751,7 +21741,13 @@ function Library:CreateWindow(WindowInfo)
             Container = TabContainer
         }
 
-        function Tab:AddKeyBox(Callback)
+        function Tab:AddKeyBox(FirstArg, SecondArg)
+            local ExpectedKey = nil
+            local Callback = FirstArg
+            if typeof(FirstArg) == "string" and typeof(SecondArg) == "function" then
+                ExpectedKey = FirstArg
+                Callback = SecondArg
+            end
             assert(typeof(Callback) == "function", "Callback must be a function")
 
             local Holder = New("Frame", {
@@ -21842,7 +21838,11 @@ function Library:CreateWindow(WindowInfo)
                     return
                 end
 
-                Callback(Box.Text)
+                if ExpectedKey ~= nil then
+                    Callback(Box.Text == ExpectedKey, Box.Text)
+                else
+                    Callback(Box.Text)
+                end
             end)
         end
 
