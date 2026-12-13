@@ -307,11 +307,11 @@ local Library = {
     --// Scheme \\--
     IsLightTheme = false,
     Scheme = {
-        BackgroundColor = Color3.fromRGB(10, 11, 15),
-        MainColor = Color3.fromRGB(18, 20, 27),
-        AccentColor = Color3.fromRGB(132, 94, 255),
-        OutlineColor = Color3.fromRGB(42, 46, 62),
-        FontColor = Color3.fromRGB(238, 240, 248),
+        BackgroundColor = Color3.fromRGB(12, 11, 22),
+        MainColor = Color3.fromRGB(20, 18, 36),
+        AccentColor = Color3.fromRGB(142, 98, 255),
+        OutlineColor = Color3.fromRGB(54, 48, 86),
+        FontColor = Color3.fromRGB(242, 243, 252),
         Font = Font.fromEnum(Enum.Font.GothamMedium),
 
         RedColor = Color3.fromRGB(255, 50, 50),
@@ -458,7 +458,7 @@ local Templates = {
         SnapMargin = 8,
         SnapAvoidCoreGui = true,
 
-        SearchbarSize = UDim2.fromScale(0.35, 1),
+        SearchbarSize = UDim2.new(0, 145, 0, 24),
         GlobalSearch = false,
         FuzzySearch = true,
         SearchValues = true,
@@ -2945,6 +2945,14 @@ function Library:SkinTabButton(Button: TextButton)
         Parent = Marker,
     })
 
+    local ActiveRowStroke = New("UIStroke", {
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        Color = "AccentColor",
+        Thickness = 1,
+        Transparency = 1,
+        Parent = Button,
+    })
+
     local Skin = {
         Button = Button,
         Active = false,
@@ -3057,7 +3065,10 @@ function Library:SkinTabButton(Button: TextButton)
         }):Play()
 
         TweenService:Create(Button, Library.TweenInfo, {
-            BackgroundTransparency = (not Skin.Compact and Skin.Active) and 0 or 1,
+            BackgroundTransparency = (not Skin.Compact and Skin.Active) and 0.62 or 1,
+        }):Play()
+        TweenService:Create(ActiveRowStroke, Library.TweenInfo, {
+            Transparency = (not Skin.Compact and Skin.Active) and 0.55 or 1,
         }):Play()
 
         ApplyIcon()
@@ -3257,7 +3268,7 @@ local SLIDER_FILL_TWEEN = TweenInfo.new(0.16, Enum.EasingStyle.Quart, Enum.Easin
 local SUB_TAB_SWIPE_FROM = "bottom"
 
 --// Left padding of the search box text, leaving room for the icon
-local SEARCHBOX_TEXT_INSET = 38
+local SEARCHBOX_TEXT_INSET = 30
 
 --// SwipeFrom overrides Library.TabSwipeFrom for this canvas; sub tabs pass their
 --// own value so the window-level setting only applies to normal tabs
@@ -4155,78 +4166,202 @@ function Library:AddFloatingIconButton(Info)
 
     local IconSource = Info.Icon
     local Size = typeof(Info.Size) == "number" and Info.Size or 52
+    local TitleText = typeof(Info.Title) == "string" and Info.Title ~= "" and Info.Title or "LUNAR"
     local Callback = Info.Callback or Info.Func or function() end
     local AnchorPoint = Info.AnchorPoint or Vector2.new(0.5, 0)
-    local Position = Info.Position or UDim2.new(0.5, 0, 0, 4)
+    local Position = Info.Position or UDim2.new(0.5, 0, 0, 8)
     local EnablePulse = Info.Pulse ~= false
     local DragThreshold = typeof(Info.DragThreshold) == "number" and Info.DragThreshold or 8
+
+    local PillHeight = math.clamp(math.floor(Size * 0.78), 36, 48)
+    local PillWidth = math.clamp(math.floor(PillHeight * 2.55), 96, 128)
 
     local DraggableButton = {
         Connections = {},
         Destroyed = false,
     }
 
-    -- Parent to ScreenGui (not Floats) so nothing can cover input; high ZIndex
+    -- Sleek floating glass dock pill (PC + mobile)
     local Button = New("ImageButton", {
         BackgroundColor3 = "BackgroundColor",
+        BackgroundTransparency = 0.16,
         Position = Position,
         AnchorPoint = AnchorPoint,
-        Size = UDim2.fromOffset(Size, Size),
+        Size = UDim2.fromOffset(PillWidth, PillHeight),
         Image = "",
         AutoButtonColor = false,
         Active = true,
         Selectable = false,
+        ClipsDescendants = false,
         ZIndex = 5000,
         Parent = ScreenGui,
     })
-    table.insert(Library.Corners, New("UICorner", {
+    New("UICorner", {
         CornerRadius = UDim.new(1, 0),
         Parent = Button,
-    }))
-    Library:AddOutline(Button)
-
-    local Ring = New("UIStroke", {
-        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-        Color = "AccentColor",
-        Thickness = 2,
-        Transparency = 0.2,
+    })
+    -- Subtle vertical glass sheen inside the capsule
+    New("UIGradient", {
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(165, 165, 190)),
+        }),
+        Rotation = 90,
         Parent = Button,
     })
 
+    -- Subtle base rim
+    New("UIStroke", {
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        Color = "OutlineColor",
+        Thickness = 1,
+        Transparency = 0.45,
+        Parent = Button,
+    })
+
+    -- Animated liquid-light rotating border
+    local Ring = New("UIStroke", {
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        Color = "AccentColor",
+        Thickness = 1.6,
+        Transparency = 0.05,
+        Parent = Button,
+    })
+    local RingGrad = New("UIGradient", {
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(185, 160, 255)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(185, 160, 255)),
+        }),
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.92),
+            NumberSequenceKeypoint.new(0.28, 0.78),
+            NumberSequenceKeypoint.new(0.44, 0.12),
+            NumberSequenceKeypoint.new(0.5, 0),
+            NumberSequenceKeypoint.new(0.56, 0.12),
+            NumberSequenceKeypoint.new(0.72, 0.78),
+            NumberSequenceKeypoint.new(1, 0.92),
+        }),
+        Rotation = 0,
+        Parent = Ring,
+    })
+
+    -- Subtle top inner glass highlight
+    local TopHighlight = New("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+        BackgroundTransparency = 0.84,
+        BorderSizePixel = 0,
+        Position = UDim2.new(0.5, 0, 0, 2),
+        Size = UDim2.new(0.68, 0, 0, 1),
+        ZIndex = 5001,
+        Active = false,
+        Parent = Button,
+    })
+    New("UIGradient", {
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(0.5, 0),
+            NumberSequenceKeypoint.new(1, 1),
+        }),
+        Parent = TopHighlight,
+    })
+
+    -- Soft ambient glow behind capsule
     local Glow = New("Frame", {
         Name = "Glow",
         AnchorPoint = Vector2.new(0.5, 0.5),
         BackgroundColor3 = "AccentColor",
-        BackgroundTransparency = 0.85,
+        BackgroundTransparency = 0.9,
         Position = UDim2.fromScale(0.5, 0.5),
         Size = UDim2.new(1, 8, 1, 8),
         ZIndex = 4999,
         Active = false,
         Parent = Button,
     })
-    table.insert(Library.Corners, New("UICorner", {
+    New("UICorner", {
         CornerRadius = UDim.new(1, 0),
         Parent = Glow,
-    }))
+    })
 
     local ButtonScale = New("UIScale", {
         Scale = 1,
         Parent = Button,
     })
 
-    local IconPadding = math.max(8, math.floor(Size * 0.22))
+    local IconSize = math.max(18, math.floor(PillHeight * 0.56))
     local IconImage = New("ImageLabel", {
         BackgroundTransparency = 1,
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.new(1, -IconPadding * 2, 1, -IconPadding * 2),
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, 11, 0.5, 0),
+        Size = UDim2.fromOffset(IconSize, IconSize),
         Image = "",
         ImageColor3 = "FontColor",
         ScaleType = Enum.ScaleType.Fit,
-        ZIndex = 5001,
+        ZIndex = 5002,
         Active = false,
         Parent = Button,
     })
+
+    local TitleLabel = New("TextLabel", {
+        BackgroundTransparency = 1,
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, 11 + IconSize + 6, 0.5, 0),
+        Size = UDim2.new(1, -(11 + IconSize + 24), 0, 18),
+        Font = Enum.Font.GothamBold,
+        Text = TitleText,
+        TextColor3 = "FontColor",
+        TextSize = 12,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 5002,
+        Active = false,
+        Parent = Button,
+    })
+
+    -- Live open/closed status dot on the right side of the capsule
+    local StatusDot = New("Frame", {
+        AnchorPoint = Vector2.new(1, 0.5),
+        BackgroundColor3 = "AccentColor",
+        BorderSizePixel = 0,
+        Position = UDim2.new(1, -11, 0.5, 0),
+        Size = UDim2.fromOffset(6, 6),
+        ZIndex = 5002,
+        Active = false,
+        Parent = Button,
+    })
+    New("UICorner", {
+        CornerRadius = UDim.new(1, 0),
+        Parent = StatusDot,
+    })
+    local StatusHalo = New("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundColor3 = "AccentColor",
+        BackgroundTransparency = 0.65,
+        BorderSizePixel = 0,
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(12, 12),
+        ZIndex = 5001,
+        Active = false,
+        Parent = StatusDot,
+    })
+    New("UICorner", {
+        CornerRadius = UDim.new(1, 0),
+        Parent = StatusHalo,
+    })
+
+    -- Spin the liquid-light border + sync live status dot
+    local pillAngle = 0
+    table.insert(DraggableButton.Connections, RunService.RenderStepped:Connect(function(dt)
+        if DraggableButton.Destroyed or not Button.Parent then
+            return
+        end
+        pillAngle = (pillAngle + dt * 75) % 360
+        RingGrad.Rotation = pillAngle
+        local isOpen = Library.Toggled == true
+        StatusDot.BackgroundTransparency = isOpen and 0 or 0.65
+        StatusHalo.Visible = isOpen
+    end))
 
     local function ApplyIcon(Source)
         if not Source then
@@ -4259,13 +4394,13 @@ function Library:AddFloatingIconButton(Info)
         StopTween(GlowPulse, true)
         PulseTween = TweenService:Create(
             ButtonScale,
-            TweenInfo.new(1.15, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-            { Scale = 1.07 }
+            TweenInfo.new(1.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+            { Scale = 1.035 }
         )
         GlowPulse = TweenService:Create(
             Glow,
-            TweenInfo.new(1.15, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-            { BackgroundTransparency = 0.7, Size = UDim2.new(1, 14, 1, 14) }
+            TweenInfo.new(1.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+            { BackgroundTransparency = 0.8, Size = UDim2.new(1, 12, 1, 12) }
         )
         PulseTween:Play()
         GlowPulse:Play()
@@ -4279,10 +4414,23 @@ function Library:AddFloatingIconButton(Info)
             ButtonScale.Scale = 1
         end
         if Glow and Glow.Parent then
-            Glow.BackgroundTransparency = 0.85
+            Glow.BackgroundTransparency = 0.9
             Glow.Size = UDim2.new(1, 8, 1, 8)
         end
     end
+
+    table.insert(DraggableButton.Connections, Button.MouseEnter:Connect(function()
+        if draggingActive or DraggableButton.Destroyed then return end
+        TweenService:Create(ButtonScale, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Scale = 1.06 }):Play()
+        TweenService:Create(IconImage, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Rotation = 12 }):Play()
+        TweenService:Create(Glow, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0.76 }):Play()
+    end))
+    table.insert(DraggableButton.Connections, Button.MouseLeave:Connect(function()
+        if draggingActive or DraggableButton.Destroyed then return end
+        TweenService:Create(ButtonScale, TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+        TweenService:Create(IconImage, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Rotation = 0 }):Play()
+        TweenService:Create(Glow, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0.9 }):Play()
+    end))
 
     DraggableButton.StartPulse = StartPulse
     DraggableButton.StopPulse = StopPulse
@@ -16789,8 +16937,9 @@ function Library:CreateWindow(WindowInfo)
 
         MainFrame = New("TextButton", {
             BackgroundColor3 = function()
-                return Library:GetBetterColor(Library.Scheme.BackgroundColor, -1)
+                return Library.Scheme.BackgroundColor
             end,
+            BackgroundTransparency = 0.16,
             Name = "Main",
             Text = "",
             Position = WindowInfo.Position,
@@ -16798,6 +16947,14 @@ function Library:CreateWindow(WindowInfo)
             ClipsDescendants = true,
             Visible = false,
             Parent = ScreenGui,
+        })
+        New("UIGradient", {
+            Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+                ColorSequenceKeypoint.new(1, Color3.fromRGB(180, 175, 215)),
+            }),
+            Rotation = 135,
+            Parent = MainFrame,
         })
         --// Elements defined outside CreateWindow need this to overlay the window
         Library.MainFrame = MainFrame
@@ -16814,7 +16971,49 @@ function Library:CreateWindow(WindowInfo)
                 Parent = MainFrame,
             })
         )
-        Library:AddOutline(MainFrame)
+        --// Base hairline border + continuously rotating liquid-light accent beam
+        New("UIStroke", {
+            ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+            Color = "OutlineColor",
+            Thickness = 1,
+            Transparency = 0.45,
+            ZIndex = 1,
+            Parent = MainFrame,
+        })
+        local AnimatedWindowStroke = New("UIStroke", {
+            ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+            Color = "AccentColor",
+            Thickness = 1.7,
+            Transparency = 0.08,
+            ZIndex = 2,
+            Parent = MainFrame,
+        })
+        local WindowStrokeGrad = New("UIGradient", {
+            Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, Color3.fromRGB(185, 160, 255)),
+                ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
+                ColorSequenceKeypoint.new(1, Color3.fromRGB(185, 160, 255)),
+            }),
+            Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 0.94),
+                NumberSequenceKeypoint.new(0.32, 0.82),
+                NumberSequenceKeypoint.new(0.46, 0.14),
+                NumberSequenceKeypoint.new(0.5, 0),
+                NumberSequenceKeypoint.new(0.54, 0.14),
+                NumberSequenceKeypoint.new(0.68, 0.82),
+                NumberSequenceKeypoint.new(1, 0.94),
+            }),
+            Rotation = 0,
+            Parent = AnimatedWindowStroke,
+        })
+        local borderAngle = 0
+        Library:GiveSignal(RunService.RenderStepped:Connect(function(dt)
+            if Library.Unloaded or not MainFrame or not MainFrame.Visible then
+                return
+            end
+            borderAngle = (borderAngle + dt * 48) % 360
+            WindowStrokeGrad.Rotation = borderAngle
+        end))
         Library:MakeLine(MainFrame, {
             Position = UDim2.fromOffset(0, 48),
             Size = UDim2.new(1, 0, 0, 1),
@@ -17160,8 +17359,8 @@ function Library:CreateWindow(WindowInfo)
         RightWrapper = New("Frame", {
             AnchorPoint = Vector2.new(1, 0.5),
             BackgroundTransparency = 1,
-            Position = UDim2.new(1, -49 - RightBarInset, 0.5, 0),
-            Size = UDim2.new(1, -InitialLeftWidth - 57 - RightBarInset - 1, 1, -16),
+            Position = UDim2.new(1, -16 - RightBarInset, 0.5, 0),
+            Size = UDim2.new(1, -InitialLeftWidth - 24 - RightBarInset - 1, 1, -16),
             Parent = TopBar,
         })
 
@@ -17221,12 +17420,13 @@ function Library:CreateWindow(WindowInfo)
             Parent = CurrentTabInfo,
         })
 
-        --// Search: a pill with the icon inside, on the right \\--
+        --// Search: compact modern input on the right \\--
         SearchBox = New("TextBox", {
             BackgroundColor3 = "MainColor",
+            BackgroundTransparency = 0.35,
             PlaceholderText = "Search...",
             Size = WindowInfo.SearchbarSize,
-            TextSize = 15,
+            TextSize = 12,
             TextXAlignment = Enum.TextXAlignment.Left,
             Visible = not (WindowInfo.DisableSearch or false),
             Parent = RightWrapper,
@@ -17235,23 +17435,23 @@ function Library:CreateWindow(WindowInfo)
             FlexMode = Enum.UIFlexMode.Shrink,
             Parent = SearchBox,
         })
-        --// A pill at any radius, but square when the radius is 0
         table.insert(
-            Library.PillCorners,
+            Library.Corners,
             New("UICorner", {
-                CornerRadius = WindowInfo.CornerRadius > 0 and UDim.new(1, 0) or UDim.new(0, 0),
+                CornerRadius = UDim.new(0, math.min(6, WindowInfo.CornerRadius)),
                 Parent = SearchBox,
             })
         )
         New("UIPadding", {
-            PaddingBottom = UDim.new(0, 6),
+            PaddingBottom = UDim.new(0, 0),
             PaddingLeft = UDim.new(0, SEARCHBOX_TEXT_INSET),
-            PaddingRight = UDim.new(0, 14),
-            PaddingTop = UDim.new(0, 6),
+            PaddingRight = UDim.new(0, 10),
+            PaddingTop = UDim.new(0, 0),
             Parent = SearchBox,
         })
         local SearchBoxStroke = New("UIStroke", {
             Color = "OutlineColor",
+            Transparency = 0.4,
             Parent = SearchBox,
         })
 
@@ -17277,8 +17477,8 @@ function Library:CreateWindow(WindowInfo)
                 ImageTransparency = 0.5,
                 --// Sits in the padding the text was pushed out of, so it does not
                 --// overlap the placeholder (the box's UIPadding also insets children)
-                Position = UDim2.new(0, -(SEARCHBOX_TEXT_INSET - 14), 0.5, 0),
-                Size = UDim2.fromOffset(16, 16),
+                Position = UDim2.new(0, -(SEARCHBOX_TEXT_INSET - 10), 0.5, 0),
+                Size = UDim2.fromOffset(13, 13),
                 Parent = SearchBox,
             })
             Library:ApplyLucideIcon(SearchIconImage, SearchIcon)
@@ -17335,7 +17535,7 @@ function Library:CreateWindow(WindowInfo)
                 AnchorPoint = Vector2.new(1, 0.5),
                 BackgroundColor3 = "MainColor",
                 BackgroundTransparency = 1,
-                Position = UDim2.new(1, (WindowInfo.Closable ~= false) and -72 or -44, 0.5, 0),
+                Position = UDim2.new(1, (WindowInfo.Closable ~= false) and -40 or -12, 0.5, 0),
                 Size = UDim2.fromOffset(24, 24),
                 Text = MinimizeIcon and "" or "—",
                 TextSize = 14,
@@ -17693,7 +17893,7 @@ function Library:CreateWindow(WindowInfo)
                 AnchorPoint = Vector2.new(1, 0.5),
                 BackgroundColor3 = "MainColor",
                 BackgroundTransparency = 1,
-                Position = UDim2.new(1, -44, 0.5, 0),
+                Position = UDim2.new(1, -12, 0.5, 0),
                 Size = UDim2.fromOffset(24, 24),
                 Text = CloseBtnIcon and "" or "X",
                 TextSize = 14,
@@ -17751,23 +17951,13 @@ function Library:CreateWindow(WindowInfo)
             end)
         end
 
-        if MoveIcon then
-            local MoveIconImage = New("ImageLabel", {
-                AnchorPoint = Vector2.new(1, 0.5),
-                ImageColor3 = "AccentColor",
-                Position = UDim2.new(1, -10, 0.5, 0),
-                Size = UDim2.fromOffset(28, 28),
-                SizeConstraint = Enum.SizeConstraint.RelativeYY,
-                Parent = TopBar,
-            })
-            Library:ApplyLucideIcon(MoveIconImage, MoveIcon)
-        end
+        --// Move icon removed: window drags smoothly from the entire top header bar
 
         if not WindowInfo.DisableNotificationBell then
-            --// Notification bell: sits left of the minimize/move cluster and
+            --// Notification bell: sits left of the minimize/close cluster and
             --// opens the built-in Notification History, with an unread badge
             local BellIcon = Library:GetIcon("bell")
-            local BellRightOffset = 42
+            local BellRightOffset = 12
                 + (WindowInfo.Minimizable and 28 or 0)
                 + (WindowInfo.Closable ~= false and 28 or 0)
 
@@ -17867,6 +18057,7 @@ function Library:CreateWindow(WindowInfo)
             BackgroundColor3 = function()
                 return Library:GetBetterColor(Library.Scheme.BackgroundColor, 4)
             end,
+            BackgroundTransparency = 0.45,
             Position = UDim2.fromScale(0, 1),
             Size = UDim2.new(1, 0, 0, 20 + WindowInfo.CornerRadius),
             ZIndex = 3,
@@ -18136,6 +18327,7 @@ function Library:CreateWindow(WindowInfo)
         Tabs = New("ScrollingFrame", {
             AutomaticCanvasSize = Enum.AutomaticSize.Y,
             BackgroundColor3 = "BackgroundColor",
+            BackgroundTransparency = 1,
             CanvasSize = UDim2.fromScale(0, 0),
             Position = UDim2.fromOffset(0, 49),
             ScrollBarThickness = 0,
@@ -18160,6 +18352,7 @@ function Library:CreateWindow(WindowInfo)
             BackgroundColor3 = function()
                 return Library:GetBetterColor(Library.Scheme.BackgroundColor, 1)
             end,
+            BackgroundTransparency = 1,
             ClipsDescendants = true,
             Name = "Container",
             Position = UDim2.new(1, 0, 0, 49),
@@ -18785,7 +18978,7 @@ function Library:CreateWindow(WindowInfo)
         DividerLine.Position = UDim2.fromOffset(Width, 0)
 
         TitleHolder.Size = UDim2.new(0, Width, 1, 0)
-        RightWrapper.Size = UDim2.new(1, -Width - 57 - RightBarInset - 1, 1, -16)
+        RightWrapper.Size = UDim2.new(1, -Width - 24 - RightBarInset - 1, 1, -16)
         Tabs.Size = UDim2.new(0, Width, 1, -70)
         Container.Size = UDim2.new(1, -Width - 1, 1, -70)
 
@@ -19939,7 +20132,7 @@ function Library:CreateWindow(WindowInfo)
             do
                 GroupboxHolder = New("Frame", {
                     BackgroundColor3 = "MainColor",
-                    BackgroundTransparency = 0.35,
+                    BackgroundTransparency = 0.45,
                     Size = UDim2.fromScale(1, 0),
                     Parent = BoxHolder,
                 })
@@ -22743,8 +22936,9 @@ function Library:CreateWindow(WindowInfo)
 
         local ToggleButton = Library:AddFloatingIconButton({
             Icon = ToggleIconSource,
+            Title = WindowInfo.Title,
             Size = ToggleSize,
-            Position = UDim2.new(0.5, 0, 0, 4),
+            Position = UDim2.new(0.5, 0, 0, 8),
             AnchorPoint = Vector2.new(0.5, 0),
             Callback = function()
                 Library:Toggle()
