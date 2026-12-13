@@ -9808,7 +9808,6 @@ do
 
         local Label = New("TextLabel", {
             BackgroundTransparency = 1,
-            Size = UDim2.new(1, -(SWITCH_WIDTH + 10), 1, 0),
             Size = UDim2.new(1, -(SWITCH_WIDTH + 12), 1, 0),
             Text = Toggle.Text,
             TextSize = 14,
@@ -15078,7 +15077,6 @@ do
             Video.Video = NewVideo
         end
 
-... [truncated for diff preview]
         function Video:SetLooped(Looped: boolean)
             assert(typeof(Looped) == "boolean", "Looped must be a boolean.")
 
