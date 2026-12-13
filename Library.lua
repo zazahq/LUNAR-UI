@@ -302,16 +302,16 @@ local Library = {
     OriginalMinSize = Vector2.new(480, 360),
     MinSize = Vector2.new(480, 360),
     DPIScale = 1,
-    CornerRadius = 6,
+    CornerRadius = 8,
 
     --// Scheme \\--
     IsLightTheme = false,
     Scheme = {
-        BackgroundColor = Color3.fromRGB(11, 12, 16),
-        MainColor = Color3.fromRGB(19, 21, 28),
-        AccentColor = Color3.fromRGB(130, 92, 255),
-        OutlineColor = Color3.fromRGB(36, 40, 54),
-        FontColor = Color3.fromRGB(242, 244, 250),
+        BackgroundColor = Color3.fromRGB(10, 11, 15),
+        MainColor = Color3.fromRGB(18, 20, 27),
+        AccentColor = Color3.fromRGB(132, 94, 255),
+        OutlineColor = Color3.fromRGB(42, 46, 62),
+        FontColor = Color3.fromRGB(238, 240, 248),
         Font = Font.fromEnum(Enum.Font.GothamMedium),
 
         RedColor = Color3.fromRGB(255, 50, 50),
@@ -471,13 +471,13 @@ local Templates = {
         MinimizedSubtitle = "",
         AutoMinimize = false,
 
-        CornerRadius = 6,
+        CornerRadius = 8,
         NotifySide = "Right",
         DisableNotificationBell = false,
         ShowCustomCursor = true,
 
         --// Glow \\--
-        Glow = true,
+        Glow = false,
 
         Font = Enum.Font.GothamMedium,
         ToggleKeybind = Enum.KeyCode.RightControl,
@@ -532,8 +532,8 @@ local Templates = {
             Gap = 4,
             Padding = 6,
             CornerRadius = 6,
-            Indicator = true,
-            IndicatorWidth = 3,
+            Indicator = false,
+            IndicatorWidth = 2,
             IndicatorHeight = 18,
         },
     },
@@ -3169,12 +3169,14 @@ function Library:AddOutline(Frame: GuiObject)
     local OutlineStroke = New("UIStroke", {
         Color = "OutlineColor",
         Thickness = 1,
+        Transparency = 0.3,
         ZIndex = 2,
         Parent = Frame,
     })
     local ShadowStroke = New("UIStroke", {
         Color = "DarkColor",
         Thickness = 1.5,
+        Transparency = 0.8,
         ZIndex = 1,
         Parent = Frame,
     })
@@ -3240,10 +3242,10 @@ local SWITCH_BALL_TWEEN = TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.Easin
 
 --// Slider: a recessed track with the value sat inside it, and the label above.
 --// The fill carries a soft sheen, and a slim handle rides its head.
-local SLIDER_BAR_HEIGHT = 18
-local SLIDER_LABEL_HEIGHT = 14
+local SLIDER_BAR_HEIGHT = 8
+local SLIDER_LABEL_HEIGHT = 15
 --// Breathing room between the label and the bar below it
-local SLIDER_LABEL_GAP = 3
+local SLIDER_LABEL_GAP = 6
 --// The fill gradient multiplies over the accent and runs along the bar, so
 --// these read as factors: shaded at the root, full accent at the head
 local SLIDER_FILL_GRADIENT_FROM = Color3.fromRGB(176, 176, 176)
@@ -9162,14 +9164,14 @@ do
 
         local Holder = New("Frame", {
             BackgroundTransparency = 1,
-            Size = UDim2.new(1, 0, 0, 21),
+            Size = UDim2.new(1, 0, 0, 26),
             Parent = Container,
         })
 
         New("UIListLayout", {
             FillDirection = Enum.FillDirection.Horizontal,
             HorizontalFlex = Enum.UIFlexAlignment.Fill,
-            Padding = UDim.new(0, 9),
+            Padding = UDim.new(0, 8),
             Parent = Holder,
         })
 
@@ -9182,28 +9184,27 @@ do
                 Text = Button.Text,
                 TextSize = 13,
                 TextTruncate = Enum.TextTruncate.AtEnd,
-                TextTransparency = 0.35,
+                TextTransparency = 0.25,
                 Visible = Button.Visible,
                 Parent = Holder,
             })
 
             New("UIPadding", {
-                PaddingLeft = UDim.new(0, 6),
-                PaddingRight = UDim.new(0, 6),
+                PaddingLeft = UDim.new(0, 8),
+                PaddingRight = UDim.new(0, 8),
                 Parent = Base,
             })
 
             local Stroke = New("UIStroke", {
                 Color = "OutlineColor",
-                Transparency = Button.Disabled and 0.5 or 0,
+                Transparency = Button.Disabled and 0.65 or 0.35,
                 Parent = Base,
             })
 
-            --// Pill shaped, matching the sliders and switches
             table.insert(
-                Library.PillCorners,
+                Library.Corners,
                 New("UICorner", {
-                    CornerRadius = Library.CornerRadius > 0 and UDim.new(1, 0) or UDim.new(0, 0),
+                    CornerRadius = UDim.new(0, math.min(6, Library.CornerRadius)),
                     Parent = Base,
                 })
             )
@@ -9221,6 +9222,12 @@ do
                     TextTransparency = 0,
                 })
                 Button.Tween:Play()
+                if Button.Stroke then
+                    TweenService:Create(Button.Stroke, Library.TweenInfo, {
+                        Color = Library.Scheme.AccentColor,
+                        Transparency = 0.1,
+                    }):Play()
+                end
             end))
             table.insert(Button.Connections, Button.Base.MouseLeave:Connect(function()
                 if Button.Disabled then
@@ -9228,9 +9235,15 @@ do
                 end
 
                 Button.Tween = TweenService:Create(Button.Base, Library.TweenInfo, {
-                    TextTransparency = 0.4,
+                    TextTransparency = 0.25,
                 })
                 Button.Tween:Play()
+                if Button.Stroke then
+                    TweenService:Create(Button.Stroke, Library.TweenInfo, {
+                        Color = Library.Scheme.OutlineColor,
+                        Transparency = 0.35,
+                    }):Play()
+                end
             end))
 
             table.insert(Button.Connections, Button.Base.MouseButton1Click:Connect(function()
@@ -10386,26 +10399,27 @@ do
             Type = "Slider",
         }
 
+        local BarHeight = Info.Compact and 18 or SLIDER_BAR_HEIGHT
         local Holder = New("Frame", {
             BackgroundTransparency = 1,
             Size = UDim2.new(
                 1,
                 0,
                 0,
-                Info.Compact and SLIDER_BAR_HEIGHT or (SLIDER_LABEL_HEIGHT + SLIDER_LABEL_GAP + SLIDER_BAR_HEIGHT)
+                Info.Compact and BarHeight or (SLIDER_LABEL_HEIGHT + SLIDER_LABEL_GAP + BarHeight)
             ),
             Visible = Slider.Visible,
             Parent = Container,
         })
 
-        --// Label sits above the bar; the value goes inside it
+        --// Label sits above the bar on the left; value sits cleanly on the right
         local SliderLabel
         if not Info.Compact then
             SliderLabel = New("TextLabel", {
                 BackgroundTransparency = 1,
-                Size = UDim2.new(1, 0, 0, SLIDER_LABEL_HEIGHT),
+                Size = UDim2.new(0.62, 0, 0, SLIDER_LABEL_HEIGHT),
                 Text = Slider.Text,
-                TextSize = 14,
+                TextSize = 13,
                 TextTruncate = Enum.TextTruncate.AtEnd,
                 TextXAlignment = Enum.TextXAlignment.Left,
                 Parent = Holder,
@@ -10419,31 +10433,28 @@ do
             BackgroundColor3 = "BackgroundColor",
             ClipsDescendants = true,
             Position = UDim2.fromScale(0, 1),
-            Size = UDim2.new(1, 0, 0, SLIDER_BAR_HEIGHT),
+            Size = UDim2.new(1, 0, 0, BarHeight),
             Text = "",
             Parent = Holder,
         })
 
         local BarStroke = New("UIStroke", {
             Color = "OutlineColor",
+            Transparency = 0.35,
             Parent = Bar,
         })
 
-        --// The value always reads from inside the bar, centred over the fill
         local DisplayLabel = New("TextLabel", {
             BackgroundTransparency = 1,
-            Size = UDim2.fromScale(1, 1),
+            AnchorPoint = Info.Compact and Vector2.new(0, 0) or Vector2.new(1, 0),
+            Position = Info.Compact and UDim2.fromScale(0, 0) or UDim2.fromScale(1, 0),
+            Size = Info.Compact and UDim2.fromScale(1, 1) or UDim2.new(0.38, 0, 0, SLIDER_LABEL_HEIGHT),
             Text = "",
-            TextSize = 14,
-            TextXAlignment = Enum.TextXAlignment.Center,
+            TextSize = Info.Compact and 13 or 12,
+            TextTransparency = Info.Compact and 0 or 0.3,
+            TextXAlignment = Info.Compact and Enum.TextXAlignment.Center or Enum.TextXAlignment.Right,
             ZIndex = Bar.ZIndex + 3,
-            Parent = Bar,
-        })
-        New("UIStroke", {
-            ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
-            Color = "DarkColor",
-            LineJoinMode = Enum.LineJoinMode.Miter,
-            Parent = DisplayLabel,
+            Parent = Info.Compact and Bar or Holder,
         })
 
         local InputTextBox
@@ -10455,18 +10466,12 @@ do
                 Position = DisplayLabel.Position,
                 Size = DisplayLabel.Size,
                 Text = "",
-                TextSize = 14,
+                TextSize = DisplayLabel.TextSize,
                 TextXAlignment = DisplayLabel.TextXAlignment,
                 ZIndex = Bar.ZIndex + 4,
                 Visible = false,
                 ClearTextOnFocus = false,
                 Parent = DisplayLabel.Parent,
-            })
-            InputTextBoxStroke = New("UIStroke", {
-                ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
-                Color = "DarkColor",
-                LineJoinMode = Enum.LineJoinMode.Miter,
-                Parent = InputTextBox,
             })
         end
 
@@ -10484,19 +10489,19 @@ do
             Parent = Fill,
         })
 
-        --// Softly rounded rather than pill shaped, so the track reads as a bar
+        --// Clean pill track and fill
         table.insert(
-            Library.Corners,
+            Library.PillCorners,
             New("UICorner", {
-                CornerRadius = UDim.new(0, Library.CornerRadius / 2),
+                CornerRadius = UDim.new(1, 0),
                 Parent = Bar,
             })
         )
 
         table.insert(
-            Library.Corners,
+            Library.PillCorners,
             New("UICorner", {
-                CornerRadius = UDim.new(0, Library.CornerRadius / 2),
+                CornerRadius = UDim.new(1, 0),
                 Parent = Fill,
             })
         )
@@ -15063,11 +15068,6 @@ do
         function Video:SetVideo(NewVideo: string)
             assert(typeof(NewVideo) == "string", "Video must be a string.")
 
-            VideoFrameInstance.Video = NewVideo
-            Video.Video = NewVideo
-        end
-
-        function Video:SetLooped(Looped: boolean)
             assert(typeof(Looped) == "boolean", "Looped must be a boolean.")
 
             VideoFrameInstance.Looped = Looped
@@ -19938,7 +19938,8 @@ function Library:CreateWindow(WindowInfo)
 
             do
                 GroupboxHolder = New("Frame", {
-                    BackgroundColor3 = "BackgroundColor",
+                    BackgroundColor3 = "MainColor",
+                    BackgroundTransparency = 0.35,
                     Size = UDim2.fromScale(1, 0),
                     Parent = BoxHolder,
                 })
@@ -19961,10 +19962,10 @@ function Library:CreateWindow(WindowInfo)
                     Parent = GroupboxHolder,
                 })
                 New("UIPadding", {
-                    PaddingBottom = UDim.new(0, 6),
-                    PaddingLeft = UDim.new(0, 6),
-                    PaddingRight = UDim.new(0, 6),
-                    PaddingTop = UDim.new(0, 6),
+                    PaddingBottom = UDim.new(0, 7),
+                    PaddingLeft = UDim.new(0, 10),
+                    PaddingRight = UDim.new(0, 10),
+                    PaddingTop = UDim.new(0, 7),
                     Parent = GroupboxTop,
                 })
 
@@ -19974,28 +19975,28 @@ function Library:CreateWindow(WindowInfo)
                         AnchorPoint = Vector2.new(0, 0.5),
                         ImageColor3 = BoxIcon.Custom and "WhiteColor" or "AccentColor",
                         Position = UDim2.fromScale(0, 0.5),
-                        Size = UDim2.fromOffset(22, 22),
+                        Size = UDim2.fromOffset(18, 18),
                         Parent = GroupboxTop,
                     })
                     Library:ApplyLucideIcon(GroupboxHeaderIcon, BoxIcon)
                 end
 
-                local RightInset = if Info.DisableCollapsing ~= true then 22 else 0
+                local RightInset = if Info.DisableCollapsing ~= true then 20 else 0
                 local TextsFrame = New("Frame", {
                     AutomaticSize = Enum.AutomaticSize.Y,
                     BackgroundTransparency = 1,
-                    Position = UDim2.fromOffset(BoxIcon and 24 or 0, 0),
-                    Size = UDim2.new(1, -RightInset - (BoxIcon and 24 or 0), 0, 0),
+                    Position = UDim2.fromOffset(BoxIcon and 22 or 0, 0),
+                    Size = UDim2.new(1, -RightInset - (BoxIcon and 22 or 0), 0, 0),
                     Parent = GroupboxTop,
                 })
                 New("UIListLayout", {
                     Parent = TextsFrame,
                 })
                 New("UIPadding", {
-                    PaddingBottom = UDim.new(0, 3),
-                    PaddingLeft = UDim.new(0, 6),
-                    PaddingRight = UDim.new(0, 6),
-                    PaddingTop = UDim.new(0, 3),
+                    PaddingBottom = UDim.new(0, 2),
+                    PaddingLeft = UDim.new(0, 4),
+                    PaddingRight = UDim.new(0, 4),
+                    PaddingTop = UDim.new(0, 2),
                     Parent = TextsFrame,
                 })
 
@@ -20004,7 +20005,7 @@ function Library:CreateWindow(WindowInfo)
                     BackgroundTransparency = 1,
                     Size = UDim2.fromScale(1, 0),
                     Text = Info.Name,
-                    TextSize = 15,
+                    TextSize = 14,
                     TextWrapped = true,
                     TextXAlignment = Enum.TextXAlignment.Left,
                     Parent = TextsFrame,
@@ -20019,7 +20020,7 @@ function Library:CreateWindow(WindowInfo)
                     BackgroundTransparency = 1,
                     Size = UDim2.fromScale(1, 0),
                     Text = Info.Description or "",
-                    TextSize = 14,
+                    TextSize = 13,
                     TextTransparency = 0.5,
                     TextWrapped = true,
                     TextXAlignment = Enum.TextXAlignment.Left,
@@ -20032,8 +20033,9 @@ function Library:CreateWindow(WindowInfo)
                     AnchorPoint = Vector2.new(1, 0.5),
                     BackgroundTransparency = 1,
                     ImageColor3 = "WhiteColor",
+                    ImageTransparency = 0.45,
                     Position = UDim2.fromScale(1, 0.5),
-                    Size = UDim2.fromOffset(22, 22),
+                    Size = UDim2.fromOffset(16, 16),
                     Parent = GroupboxTop,
                 })
                 if ArrowIcon then
@@ -20057,14 +20059,14 @@ function Library:CreateWindow(WindowInfo)
                 })
 
                 GroupboxList = New("UIListLayout", {
-                    Padding = UDim.new(0, 8),
+                    Padding = UDim.new(0, 10),
                     Parent = GroupboxContainer,
                 })
                 New("UIPadding", {
-                    PaddingBottom = UDim.new(0, 7),
-                    PaddingLeft = UDim.new(0, 7),
-                    PaddingRight = UDim.new(0, 7),
-                    PaddingTop = UDim.new(0, 7),
+                    PaddingBottom = UDim.new(0, 10),
+                    PaddingLeft = UDim.new(0, 10),
+                    PaddingRight = UDim.new(0, 10),
+                    PaddingTop = UDim.new(0, 10),
                     Parent = GroupboxContainer,
                 })
             end
@@ -20102,7 +20104,7 @@ function Library:CreateWindow(WindowInfo)
                 end
 
                 local TopSize = (GroupboxTop.AbsoluteSize.Y / Library.DPIScale)
-                local ContainerSize = (GroupboxList.AbsoluteContentSize.Y / Library.DPIScale) + 14
+                local ContainerSize = (GroupboxList.AbsoluteContentSize.Y / Library.DPIScale) + 20
                 if Groupbox.PoppedOut then
                     ContainerSize = math.min(ContainerSize, GetPopOutBodyMaxHeight(Groupbox, TopSize + 1))
                 end
