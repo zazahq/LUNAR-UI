@@ -8268,13 +8268,13 @@ do
             local Params = typeof(First) == "table" and First or Second
 
             Data.Text = Params.Text or ""
-            Data.DoesWrap = if typeof(Params.DoesWrap) == "boolean" then Params.DoesWrap else true
+            Data.DoesWrap = Params.DoesWrap or false
             Data.Size = Params.Size or 14
             Data.Visible = if typeof(Params.Visible) == "boolean" then Params.Visible else true
             Data.Idx = typeof(Second) == "table" and First or nil
         else
             Data.Text = First or ""
-            Data.DoesWrap = if typeof(Second) == "boolean" then Second else true
+            Data.DoesWrap = Second or false
             Data.Size = 14
             Data.Visible = true
             Data.Idx = select(3, ...) or nil
@@ -9808,6 +9808,7 @@ do
 
         local Label = New("TextLabel", {
             BackgroundTransparency = 1,
+            Size = UDim2.new(1, -(SWITCH_WIDTH + 10), 1, 0),
             Size = UDim2.new(1, -(SWITCH_WIDTH + 12), 1, 0),
             Text = Toggle.Text,
             TextSize = 14,
@@ -15077,6 +15078,7 @@ do
             Video.Video = NewVideo
         end
 
+... [truncated for diff preview]
         function Video:SetLooped(Looped: boolean)
             assert(typeof(Looped) == "boolean", "Looped must be a boolean.")
 
