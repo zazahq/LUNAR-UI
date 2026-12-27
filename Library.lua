@@ -444,7 +444,7 @@ local Templates = {
         Closable = true,
 
         Position = UDim2.fromOffset(6, 6),
-        Size = UDim2.fromOffset(660, 750),
+        Size = UDim2.fromOffset(740, 760),
         IconSize = UDim2.fromOffset(30, 30),
 
         AutoShow = true,
