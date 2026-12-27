@@ -4350,18 +4350,49 @@ function Library:AddFloatingIconButton(Info)
         Parent = StatusHalo,
     })
 
-    -- Spin the liquid-light border + sync live status dot
+    -- Spin the liquid-light border + sync live status dot + pulse state (only while visible & focused)
     local pillAngle = 0
-    table.insert(DraggableButton.Connections, RunService.RenderStepped:Connect(function(dt)
-        if DraggableButton.Destroyed or not Button.Parent or not Button.Visible then
+    local lastToggled = Library.Toggled
+    local pillConn = nil
+
+    local function DisconnectPillLoop()
+        if pillConn then
+            if pillConn.Connected then
+                pillConn:Disconnect()
+            end
+            pillConn = nil
+        end
+    end
+
+    local function ConnectPillLoop()
+        if pillConn or DraggableButton.Destroyed or not Button.Visible then
             return
         end
-        pillAngle = (pillAngle + dt * 75) % 360
-        RingGrad.Rotation = pillAngle
-        local isOpen = Library.Toggled == true
-        StatusDot.BackgroundTransparency = isOpen and 0 or 0.65
-        StatusHalo.Visible = isOpen
-    end))
+        pillConn = Library:GiveSignal(RunService.Heartbeat:Connect(function(dt)
+            if DraggableButton.Destroyed or not Button.Parent or not Button.Visible then
+                DisconnectPillLoop()
+                return
+            end
+            if not Library.IsRobloxFocused then
+                return
+            end
+            pillAngle = (pillAngle + math.clamp(dt, 0, 0.05) * 75) % 360
+            RingGrad.Rotation = pillAngle
+            local isOpen = Library.Toggled == true
+            StatusDot.BackgroundTransparency = isOpen and 0 or 0.65
+            StatusHalo.Visible = isOpen
+            if Library.Toggled ~= lastToggled then
+                lastToggled = Library.Toggled
+                if Library.Toggled then
+                    StopPulse()
+                else
+                    StartPulse()
+                end
+            end
+        end))
+    end
+
+    ConnectPillLoop()
 
     local function ApplyIcon(Source)
         if not Source then
@@ -4518,25 +4549,10 @@ function Library:AddFloatingIconButton(Info)
     end))
 
     task.defer(function()
-        if not DraggableButton.Destroyed and not Library.Toggled then
+        if not DraggableButton.Destroyed and Button.Visible and not Library.Toggled then
             StartPulse()
         end
     end)
-
-    local lastToggled = Library.Toggled
-    table.insert(DraggableButton.Connections, RunService.Heartbeat:Connect(function()
-        if DraggableButton.Destroyed then
-            return
-        end
-        if Library.Toggled ~= lastToggled then
-            lastToggled = Library.Toggled
-            if Library.Toggled then
-                StopPulse()
-            else
-                StartPulse()
-            end
-        end
-    end))
 
     function DraggableButton:SetIcon(Source)
         ApplyIcon(Source)
@@ -4556,9 +4572,13 @@ function Library:AddFloatingIconButton(Info)
     function DraggableButton:SetVisible(Visible: boolean)
         local show = Visible == true
         Button.Visible = show
-        if show and not Library.Toggled then
-            StartPulse()
+        if show then
+            ConnectPillLoop()
+            if not Library.Toggled then
+                StartPulse()
+            end
         else
+            DisconnectPillLoop()
             StopPulse()
         end
     end
@@ -17019,11 +17039,11 @@ function Library:CreateWindow(WindowInfo)
             Parent = AnimatedWindowStroke,
         })
         local borderAngle = 0
-        Library:GiveSignal(RunService.RenderStepped:Connect(function(dt)
-            if Library.Unloaded or not MainFrame or not MainFrame.Visible then
+        Library:GiveSignal(RunService.Heartbeat:Connect(function(dt)
+            if Library.Unloaded or not Library.IsRobloxFocused or not MainFrame or not MainFrame.Visible then
                 return
             end
-            borderAngle = (borderAngle + dt * 48) % 360
+            borderAngle = (borderAngle + math.clamp(dt, 0, 0.05) * 48) % 360
             WindowStrokeGrad.Rotation = borderAngle
         end))
         Library:MakeLine(MainFrame, {
@@ -17140,8 +17160,11 @@ function Library:CreateWindow(WindowInfo)
             SnowLayer.Visible = true
             DisconnectSnow()
 
-            SnowConn = RunService.RenderStepped:Connect(function(dt)
+            SnowConn = RunService.Heartbeat:Connect(function(dt)
                 if not SnowEnabled then
+                    return
+                end
+                if not Library.IsRobloxFocused then
                     return
                 end
                 if not MainFrame or not MainFrame.Parent or not MainFrame.Visible then
@@ -17186,6 +17209,7 @@ function Library:CreateWindow(WindowInfo)
         local function StopSnowVisual()
             SnowEnabled = false
             SnowLayer.Visible = false
+            DisconnectSnow()
         end
 
         local function SetSnowEnabled(Enabled: boolean)
@@ -17246,8 +17270,8 @@ function Library:CreateWindow(WindowInfo)
             })
         )
 
-        Library:GiveSignal(RunService.RenderStepped:Connect(function()
-            if not (BackgroundImage and MainFrame) then
+        Library:GiveSignal(RunService.Heartbeat:Connect(function()
+            if not Library.IsRobloxFocused or not (BackgroundImage and MainFrame) then
                 return
             end
 
@@ -22810,14 +22834,17 @@ function Library:CreateWindow(WindowInfo)
 
             pcall(function() RunService:UnbindFromRenderStep(ShowCursorBinding) end)
             RunService:BindToRenderStep(ShowCursorBinding, Enum.RenderPriority.Last.Value, function()
+                if Library.Unloaded == true or not (Library.Toggled and ScreenGui and ScreenGui.Parent) then
+                    RestoreMouseIcon()
+                    return
+                end
+                if not Library.IsRobloxFocused then
+                    return
+                end
                 UserInputService.MouseIconEnabled = not Library.ShowCustomCursor
 
                 Cursor.Position = UDim2.fromOffset(Mouse.X, Mouse.Y)
                 Cursor.Visible = Library.ShowCustomCursor
-
-                if Library.Unloaded == true or not (Library.Toggled and ScreenGui and ScreenGui.Parent) then
-                    RestoreMouseIcon()
-                end
             end)
         elseif not Library.Toggled then
             RestoreMouseIcon()
@@ -24021,6 +24048,9 @@ Library:GiveSignal(Teams.ChildRemoved:Connect(OnTeamChange))
 
 function Library:Unload()
     Library.Unloaded = true
+    pcall(function()
+        RunService:UnbindFromRenderStep(Library.ShowCursorBinding)
+    end)
 
     --// Disconnect connections
     for Index = #Library.Signals, 1, -1 do
