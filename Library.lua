@@ -307,12 +307,12 @@ local Library = {
     --// Scheme \\--
     IsLightTheme = false,
     Scheme = {
-        BackgroundColor = Color3.fromRGB(12, 11, 22),
-        MainColor = Color3.fromRGB(20, 18, 36),
-        AccentColor = Color3.fromRGB(142, 98, 255),
-        OutlineColor = Color3.fromRGB(54, 48, 86),
-        FontColor = Color3.fromRGB(242, 243, 252),
-        Font = Font.fromEnum(Enum.Font.GothamMedium),
+        BackgroundColor = Color3.fromRGB(8, 7, 10),
+        MainColor = Color3.fromRGB(20, 18, 23),
+        AccentColor = Color3.fromRGB(255, 79, 163),
+        OutlineColor = Color3.fromRGB(38, 34, 41),
+        FontColor = Color3.fromRGB(255, 255, 255),
+        Font = Font.fromEnum(Enum.Font.Fantasy),
 
         RedColor = Color3.fromRGB(255, 50, 50),
         BlueColor = Color3.fromRGB(80, 155, 255),
@@ -444,7 +444,7 @@ local Templates = {
         Closable = true,
 
         Position = UDim2.fromOffset(6, 6),
-        Size = UDim2.fromOffset(720, 600),
+        Size = UDim2.fromOffset(720, 690),
         IconSize = UDim2.fromOffset(30, 30),
 
         AutoShow = true,
@@ -479,10 +479,10 @@ local Templates = {
         --// Glow \\--
         Glow = false,
 
-        Font = Enum.Font.GothamMedium,
+        Font = Enum.Font.Fantasy,
         ToggleKeybind = Enum.KeyCode.RightControl,
 
-        ShowMobileButtons = true,
+        ShowMobileButtons = nil,
         MobileButtonsSide = "Left",
         --// Floating icon button that replaces the old text "Toggle" on mobile.
         --// Accepts asset id (number), "rbxassetid://...", custom asset path, or lucide name.
@@ -4229,9 +4229,9 @@ function Library:AddFloatingIconButton(Info)
     })
     local RingGrad = New("UIGradient", {
         Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(185, 160, 255)),
+            ColorSequenceKeypoint.new(0, Library.Scheme.AccentColor:Lerp(Color3.new(1, 1, 1), 0.25)),
             ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(185, 160, 255)),
+            ColorSequenceKeypoint.new(1, Library.Scheme.AccentColor:Lerp(Color3.new(1, 1, 1), 0.25)),
         }),
         Transparency = NumberSequence.new({
             NumberSequenceKeypoint.new(0, 0.92),
@@ -4353,7 +4353,7 @@ function Library:AddFloatingIconButton(Info)
     -- Spin the liquid-light border + sync live status dot
     local pillAngle = 0
     table.insert(DraggableButton.Connections, RunService.RenderStepped:Connect(function(dt)
-        if DraggableButton.Destroyed or not Button.Parent then
+        if DraggableButton.Destroyed or not Button.Parent or not Button.Visible then
             return
         end
         pillAngle = (pillAngle + dt * 75) % 360
@@ -4552,6 +4552,18 @@ function Library:AddFloatingIconButton(Info)
             Button.AnchorPoint = Anchor
         end
         Button.Position = Pos
+    end
+    function DraggableButton:SetVisible(Visible: boolean)
+        local show = Visible == true
+        Button.Visible = show
+        if show and not Library.Toggled then
+            StartPulse()
+        else
+            StopPulse()
+        end
+    end
+    function DraggableButton:IsVisible()
+        return Button.Visible == true
     end
 
     Button.AnchorPoint = AnchorPoint
@@ -17020,11 +17032,11 @@ function Library:CreateWindow(WindowInfo)
         })
 
         --// ============================================================
-        --// Snow overlay: lives on ScreenGui, tracks MainFrame every frame.
-        --// Uses small Frames (not text) so nothing can "freeze" invisibly.
+        --// Lunar Dust overlay: lives on ScreenGui, tracks MainFrame every frame.
+        --// Subtle weightless rising particles with soft twinkle & theme tint.
         --// ============================================================
-        local SnowEnabled = WindowInfo.Snow ~= false
-        local SnowCount = typeof(WindowInfo.SnowCount) == "number" and math.clamp(WindowInfo.SnowCount, 5, 80) or 28
+        local SnowEnabled = WindowInfo.Snow ~= false and WindowInfo.BackgroundAnimation ~= false
+        local SnowCount = typeof(WindowInfo.SnowCount) == "number" and math.clamp(WindowInfo.SnowCount, 8, 60) or 26
 
         local SnowLayer = New("Frame", {
             Name = "SnowLayer",
@@ -17057,17 +17069,20 @@ function Library:CreateWindow(WindowInfo)
             return absSize.X, absSize.Y
         end
 
-        local function ResetFlake(flake, w, h)
+        local function ResetFlake(flake, w, h, randomY)
             w = math.max(w or 1, 1)
             h = math.max(h or 1, 1)
             flake.X = math.random() * w
-            flake.Y = -math.random(2, 30)
-            flake.Speed = 22 + math.random() * 50
-            flake.Drift = (math.random() - 0.5) * 28
+            flake.Y = randomY and (math.random() * h) or (h + math.random(4, 24))
+            flake.Speed = 12 + math.random() * 22
+            flake.Drift = (math.random() - 0.5) * 14
             flake.Phase = math.random() * math.pi * 2
-            local s = 2 + math.random() * 3
+            flake.TwinkleSpeed = 1.1 + math.random() * 1.6
+            flake.BaseAlpha = 0.48 + math.random() * 0.28
+            flake.UseAccent = math.random() < 0.35
+            local s = 2 + math.random() * 2.2
             flake.Dot.Size = UDim2.fromOffset(s, s)
-            flake.Dot.BackgroundTransparency = 0.15 + math.random() * 0.4
+            flake.Dot.Position = UDim2.fromOffset(flake.X, flake.Y)
         end
 
         local function BuildSnow()
@@ -17082,9 +17097,14 @@ function Library:CreateWindow(WindowInfo)
             if w < 8 then w = math.max(WindowInfo.Size.X.Offset, 400) end
             if h < 8 then h = math.max(WindowInfo.Size.Y.Offset, 300) end
 
+            local accent = Library.Scheme.AccentColor or Color3.fromRGB(255, 79, 163)
+            local fontCol = Library.Scheme.FontColor or Color3.new(1, 1, 1)
+            local softAccent = accent:Lerp(fontCol, 0.45)
+
             for i = 1, SnowCount do
                 local dot = New("Frame", {
-                    BackgroundColor3 = Color3.fromRGB(235, 245, 255),
+                    AnchorPoint = Vector2.new(0.5, 0.5),
+                    BackgroundColor3 = fontCol,
                     BorderSizePixel = 0,
                     ZIndex = 2501,
                     Active = false,
@@ -17094,10 +17114,9 @@ function Library:CreateWindow(WindowInfo)
                     CornerRadius = UDim.new(1, 0),
                     Parent = dot,
                 }))
-                local flake = { Dot = dot, X = 0, Y = 0, Speed = 30, Drift = 0, Phase = 0 }
-                ResetFlake(flake, w, h)
-                flake.Y = math.random() * h
-                flake.Dot.Position = UDim2.fromOffset(flake.X, flake.Y)
+                local flake = { Dot = dot, X = 0, Y = 0, Speed = 18, Drift = 0, Phase = 0, TwinkleSpeed = 1.5, BaseAlpha = 0.55, UseAccent = false }
+                ResetFlake(flake, w, h, true)
+                dot.BackgroundColor3 = flake.UseAccent and softAccent or fontCol
                 Snowflakes[i] = flake
             end
         end
@@ -17135,21 +17154,29 @@ function Library:CreateWindow(WindowInfo)
                     return
                 end
                 dt = math.clamp(dt, 0, 0.05)
+
+                local accent = Library.Scheme.AccentColor or Color3.fromRGB(255, 79, 163)
+                local fontCol = Library.Scheme.FontColor or Color3.new(1, 1, 1)
+                local softAccent = accent:Lerp(fontCol, 0.45)
+
                 for i = 1, #Snowflakes do
                     local flake = Snowflakes[i]
                     if flake and flake.Dot and flake.Dot.Parent then
-                        flake.Phase = flake.Phase + dt
-                        flake.Y = flake.Y + flake.Speed * dt
-                        flake.X = flake.X + (flake.Drift + math.sin(flake.Phase * 1.4) * 12) * dt
-                        if flake.Y > h + 12 then
-                            ResetFlake(flake, w, h)
+                        flake.Phase = flake.Phase + dt * flake.TwinkleSpeed
+                        flake.Y = flake.Y - flake.Speed * dt
+                        flake.X = flake.X + (flake.Drift + math.sin(flake.Phase) * 6) * dt
+                        if flake.Y < -10 then
+                            ResetFlake(flake, w, h, false)
                         end
-                        if flake.X < -8 then
+                        if flake.X < -6 then
                             flake.X = w + 4
-                        elseif flake.X > w + 8 then
+                        elseif flake.X > w + 6 then
                             flake.X = -4
                         end
+                        local twinkle = math.sin(flake.Phase * 1.3) * 0.16
                         flake.Dot.Position = UDim2.fromOffset(flake.X, flake.Y)
+                        flake.Dot.BackgroundColor3 = flake.UseAccent and softAccent or fontCol
+                        flake.Dot.BackgroundTransparency = math.clamp(flake.BaseAlpha + twinkle, 0.35, 0.9)
                     end
                 end
             end)
@@ -17163,7 +17190,6 @@ function Library:CreateWindow(WindowInfo)
 
         local function SetSnowEnabled(Enabled: boolean)
             if Enabled then
-                -- wait a frame so MainFrame has real AbsoluteSize after config/load
                 task.defer(function()
                     task.defer(StartSnow)
                 end)
@@ -22926,29 +22952,49 @@ function Library:CreateWindow(WindowInfo)
         task.spawn(Library.Toggle)
     end
 
-    --// Floating toggle icon on PC and mobile (hide with ShowMobileButtons = false)
-    if WindowInfo.ShowMobileButtons ~= false then
-        local ToggleIconSource = WindowInfo.MobileToggleIcon
-            or WindowInfo.Icon
-            or "menu"
+    --// Floating toggle icon: ON by default on mobile, OFF by default on PC (unless ShowMobileButtons is explicitly set)
+    local DefaultFloatingVisible
+    if WindowInfo.ShowMobileButtons ~= nil then
+        DefaultFloatingVisible = WindowInfo.ShowMobileButtons == true
+    else
+        DefaultFloatingVisible = Library.IsMobile == true
+    end
 
-        local ToggleSize = typeof(WindowInfo.MobileToggleSize) == "number" and WindowInfo.MobileToggleSize or 52
+    local ToggleIconSource = WindowInfo.MobileToggleIcon
+        or WindowInfo.Icon
+        or "menu"
 
-        local ToggleButton = Library:AddFloatingIconButton({
-            Icon = ToggleIconSource,
-            Title = WindowInfo.Title,
-            Size = ToggleSize,
-            Position = UDim2.new(0.5, 0, 0, 8),
-            AnchorPoint = Vector2.new(0.5, 0),
-            Callback = function()
-                Library:Toggle()
-            end,
-            Pulse = true,
-        })
+    local ToggleSize = typeof(WindowInfo.MobileToggleSize) == "number" and WindowInfo.MobileToggleSize or 52
 
-        Window.MobileToggleButton = ToggleButton
-        Window.FloatingToggleButton = ToggleButton
-        Window.MobileLockButton = nil
+    local ToggleButton = Library:AddFloatingIconButton({
+        Icon = ToggleIconSource,
+        Title = WindowInfo.Title,
+        Size = ToggleSize,
+        Position = UDim2.new(0.5, 0, 0, 8),
+        AnchorPoint = Vector2.new(0.5, 0),
+        Callback = function()
+            Library:Toggle()
+        end,
+        Pulse = true,
+    })
+
+    ToggleButton:SetVisible(DefaultFloatingVisible)
+
+    Window.MobileToggleButton = ToggleButton
+    Window.FloatingToggleButton = ToggleButton
+    Window.MobileLockButton = nil
+
+    function Window:SetFloatingButtonVisible(Visible: boolean)
+        if ToggleButton and ToggleButton.SetVisible then
+            ToggleButton:SetVisible(Visible)
+        end
+    end
+
+    function Window:IsFloatingButtonVisible()
+        if ToggleButton and ToggleButton.IsVisible then
+            return ToggleButton:IsVisible()
+        end
+        return false
     end
 
     --// Execution \\--
